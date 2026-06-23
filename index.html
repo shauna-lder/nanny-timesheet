@@ -1,0 +1,1830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Nanny Time" />
+  <title>Nanny Timesheet</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
+
+    :root {
+      --sage: #7C9E8A;
+      --sage-light: #EBF2EE;
+      --sage-dark: #4E7060;
+      --warm: #F7F3EE;
+      --ink: #1C2420;
+      --ink-muted: #6B7975;
+      --sand: #E8E0D5;
+      --coral: #C46B5A;
+      --coral-light: #FAF0EE;
+      --gold: #C4974A;
+      --gold-light: #FBF5EA;
+      --blue: #5462C4;
+      --blue-light: #EEF0FB;
+      --white: #FFFFFF;
+      --radius: 16px;
+      --radius-sm: 10px;
+      --shadow: 0 2px 16px rgba(28,36,32,0.08);
+      --shadow-sm: 0 1px 6px rgba(28,36,32,0.06);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--warm);
+      color: var(--ink);
+      min-height: 100vh;
+      max-width: 480px;
+      margin: 0 auto;
+      padding-bottom: 90px;
+    }
+
+    /* Header */
+    .app-header {
+      background: var(--white);
+      padding: 20px 20px 16px;
+      border-bottom: 1px solid var(--sand);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+
+    .app-name {
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--ink);
+      letter-spacing: -0.3px;
+    }
+
+    .app-name span {
+      color: var(--sage);
+    }
+
+    .week-label {
+      font-size: 13px;
+      color: var(--ink-muted);
+      font-family: 'DM Mono', monospace;
+    }
+
+    .week-nav {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .week-nav button {
+      width: 32px; height: 32px;
+      border: 1px solid var(--sand);
+      border-radius: 8px;
+      background: var(--warm);
+      color: var(--ink-muted);
+      font-size: 14px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.15s;
+    }
+    .week-nav button:active { background: var(--sand); }
+
+    .week-display {
+      flex: 1;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    /* Tab bar */
+    .tab-bar {
+      position: fixed;
+      bottom: 0; left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 480px;
+      background: var(--white);
+      border-top: 1px solid var(--sand);
+      display: flex;
+      z-index: 100;
+      padding: 8px 0 calc(8px + env(safe-area-inset-bottom));
+    }
+
+    .tab {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      padding: 4px 0;
+      cursor: pointer;
+      color: var(--ink-muted);
+      font-size: 10px;
+      font-weight: 500;
+      transition: color 0.15s;
+      border: none;
+      background: none;
+    }
+
+    .tab.active { color: var(--sage-dark); }
+
+    .tab-icon {
+      font-size: 19px;
+      line-height: 1;
+    }
+
+    /* Sections */
+    .section { display: none; padding: 16px; }
+    .section.active { display: block; }
+
+    /* Cards */
+    .card {
+      background: var(--white);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card-title {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--ink-muted);
+      margin-bottom: 14px;
+    }
+
+    /* Time tracker */
+    .day-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--warm);
+    }
+    .day-row:last-child { border-bottom: none; }
+
+    .day-row-header {
+      padding: 0 0 6px;
+      border-bottom: 1px solid var(--sand);
+      margin-bottom: 4px;
+    }
+    .col-head {
+      flex: 1;
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--ink-muted);
+    }
+
+    .day-sub {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      font-weight: 400;
+      color: var(--ink-muted);
+      text-transform: none;
+      letter-spacing: 0;
+      margin-top: 2px;
+    }
+
+    .seg-remove {
+      width: 24px; height: 24px;
+      border: 1.5px solid var(--coral-light);
+      border-radius: 6px;
+      background: var(--coral-light);
+      color: var(--coral);
+      cursor: pointer;
+      font-size: 15px;
+      line-height: 1;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .add-split-row {
+      padding: 2px 0 12px 46px;
+      border-bottom: 1px solid var(--warm);
+      margin-bottom: 4px;
+    }
+    .add-split-btn {
+      border: none;
+      background: none;
+      color: var(--sage-dark);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 2px 0;
+    }
+    .add-split-btn:active { opacity: 0.6; }
+
+    .day-name {
+      width: 36px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .time-inputs {
+      flex: 1;
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .time-input {
+      flex: 1;
+      height: 38px;
+      border: 1.5px solid var(--sand);
+      border-radius: var(--radius-sm);
+      padding: 0 10px;
+      font-family: 'DM Mono', monospace;
+      font-size: 14px;
+      color: var(--ink);
+      background: var(--warm);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .time-input:focus { border-color: var(--sage); background: var(--white); }
+
+    .time-sep {
+      font-size: 13px;
+      color: var(--ink-muted);
+      font-weight: 500;
+    }
+
+    .day-meta {
+      width: 52px;
+      text-align: right;
+    }
+    .day-hours {
+      font-family: 'DM Mono', monospace;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--sage-dark);
+    }
+    .day-break {
+      font-size: 10px;
+      color: var(--ink-muted);
+      font-family: 'DM Mono', monospace;
+    }
+
+    .day-off-toggle {
+      width: 24px; height: 24px;
+      border: 1.5px solid var(--sand);
+      border-radius: 6px;
+      background: none;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px;
+      color: var(--ink-muted);
+      transition: all 0.15s;
+      flex-shrink: 0;
+    }
+    .day-off-toggle.off {
+      background: var(--sage-light);
+      border-color: var(--sage);
+      color: var(--sage-dark);
+    }
+
+    .break-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 0 2px 46px;
+    }
+    .break-row label {
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+    .break-input {
+      width: 64px;
+      height: 30px;
+      border: 1.5px solid var(--sand);
+      border-radius: 8px;
+      padding: 0 8px;
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      color: var(--ink);
+      background: var(--warm);
+      outline: none;
+    }
+    .break-input:focus { border-color: var(--sage); background: var(--white); }
+
+    /* Week total bar */
+    .week-total-bar {
+      background: var(--sage-light);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .total-label {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--sage-dark);
+    }
+
+    .total-hours {
+      font-family: 'DM Mono', monospace;
+      font-size: 24px;
+      font-weight: 500;
+      color: var(--sage-dark);
+    }
+
+    .total-hours span {
+      font-size: 14px;
+    }
+
+    /* Expenses */
+    .expense-item, .timeoff-item {
+      display: flex;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--warm);
+      align-items: flex-start;
+    }
+    .expense-item:last-child, .timeoff-item:last-child { border-bottom: none; }
+
+    .expense-date-day {
+      width: 36px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+    .expense-date-day .eday {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1;
+    }
+    .expense-date-day .emon {
+      font-size: 10px;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .expense-details { flex: 1; }
+
+    .expense-desc {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ink);
+      margin-bottom: 2px;
+    }
+
+    .expense-cat {
+      display: inline-block;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 20px;
+      font-weight: 500;
+    }
+
+    .cat-supplies { background: var(--gold-light); color: var(--gold); }
+    .cat-food { background: var(--coral-light); color: var(--coral); }
+    .cat-activity { background: var(--sage-light); color: var(--sage-dark); }
+    .cat-transport { background: var(--blue-light); color: var(--blue); }
+    .cat-other { background: var(--sand); color: var(--ink-muted); }
+
+    .cat-vacation { background: var(--blue-light); color: var(--blue); }
+    .cat-sick { background: var(--coral-light); color: var(--coral); }
+    .cat-personal { background: var(--gold-light); color: var(--gold); }
+    .cat-holiday { background: var(--sage-light); color: var(--sage-dark); }
+    .cat-unpaid { background: var(--sand); color: var(--ink-muted); }
+
+    .expense-amount {
+      font-family: 'DM Mono', monospace;
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .delete-btn {
+      width: 24px; height: 24px;
+      border: none;
+      background: none;
+      color: var(--ink-muted);
+      cursor: pointer;
+      font-size: 16px;
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 6px;
+      transition: all 0.15s;
+      margin-top: 2px;
+      flex-shrink: 0;
+    }
+    .delete-btn:active { background: var(--coral-light); color: var(--coral); }
+
+    /* Add form */
+    .add-form {
+      background: var(--warm);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+
+    .form-row {
+      margin-bottom: 10px;
+    }
+
+    .form-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin-bottom: 5px;
+      display: block;
+    }
+
+    .form-input, .form-select {
+      width: 100%;
+      height: 42px;
+      border: 1.5px solid var(--sand);
+      border-radius: var(--radius-sm);
+      padding: 0 12px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      color: var(--ink);
+      background: var(--white);
+      outline: none;
+      transition: border-color 0.15s;
+      -webkit-appearance: none;
+    }
+    .form-input:focus, .form-select:focus { border-color: var(--sage); }
+
+    .form-row-2col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .btn-primary {
+      width: 100%;
+      height: 46px;
+      background: var(--sage);
+      color: var(--white);
+      border: none;
+      border-radius: var(--radius-sm);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn-primary:active { background: var(--sage-dark); }
+
+    .btn-secondary {
+      width: 100%;
+      height: 46px;
+      background: var(--white);
+      color: var(--sage-dark);
+      border: 1.5px solid var(--sage);
+      border-radius: var(--radius-sm);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      margin-top: 8px;
+    }
+    .btn-secondary:active { background: var(--sage-light); }
+
+    .btn-outline-danger {
+      width: 100%;
+      height: 42px;
+      background: none;
+      color: var(--coral);
+      border: 1.5px solid var(--coral);
+      border-radius: var(--radius-sm);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+
+    /* Toggle pill (paid/unpaid) */
+    .toggle-pills {
+      display: flex;
+      gap: 8px;
+    }
+    .toggle-pill {
+      flex: 1;
+      height: 40px;
+      border: 1.5px solid var(--sand);
+      border-radius: var(--radius-sm);
+      background: var(--white);
+      color: var(--ink-muted);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .toggle-pill.active {
+      border-color: var(--sage);
+      background: var(--sage-light);
+      color: var(--sage-dark);
+    }
+
+    /* Summary section */
+    .summary-block {
+      background: var(--ink);
+      color: var(--white);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 12px;
+    }
+
+    .summary-title {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: rgba(255,255,255,0.5);
+      margin-bottom: 16px;
+    }
+
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      font-size: 14px;
+    }
+    .summary-row:last-child { border-bottom: none; }
+    .summary-row-label { color: rgba(255,255,255,0.6); }
+    .summary-row-value {
+      font-family: 'DM Mono', monospace;
+      font-weight: 500;
+    }
+
+    .summary-total-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 12px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(255,255,255,0.15);
+    }
+    .summary-total-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: rgba(255,255,255,0.8);
+    }
+    .summary-total-value {
+      font-family: 'DM Mono', monospace;
+      font-size: 22px;
+      font-weight: 500;
+      color: var(--white);
+    }
+
+    .rate-input-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .rate-label {
+      font-size: 13px;
+      color: var(--ink-muted);
+      white-space: nowrap;
+    }
+    .rate-input {
+      width: 90px;
+      height: 38px;
+      border: 1.5px solid var(--sand);
+      border-radius: var(--radius-sm);
+      padding: 0 10px;
+      font-family: 'DM Mono', monospace;
+      font-size: 14px;
+      color: var(--ink);
+      background: var(--white);
+      outline: none;
+    }
+    .rate-input:focus { border-color: var(--sage); }
+
+    /* Export text area */
+    .export-box {
+      background: var(--warm);
+      border: 1.5px solid var(--sand);
+      border-radius: var(--radius-sm);
+      padding: 14px;
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      color: var(--ink);
+      line-height: 1.7;
+      white-space: pre-wrap;
+      margin-bottom: 12px;
+      word-break: break-word;
+    }
+
+    .expense-total-bar {
+      background: var(--gold-light);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .expense-total-label { font-size: 13px; font-weight: 500; color: var(--gold); }
+    .expense-total-value {
+      font-family: 'DM Mono', monospace;
+      font-size: 20px;
+      font-weight: 500;
+      color: var(--gold);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 30px 0 10px;
+      color: var(--ink-muted);
+      font-size: 14px;
+    }
+    .empty-state-icon { font-size: 32px; margin-bottom: 8px; }
+
+    .notes-input {
+      width: 100%;
+      min-height: 60px;
+      border: 1.5px solid var(--sand);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      color: var(--ink);
+      background: var(--white);
+      outline: none;
+      resize: none;
+      transition: border-color 0.15s;
+    }
+    .notes-input:focus { border-color: var(--sage); }
+
+    .info-tip {
+      background: var(--blue-light);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      font-size: 13px;
+      color: #3D4AB0;
+      line-height: 1.5;
+      margin-bottom: 12px;
+    }
+    .info-tip strong { font-weight: 600; display: block; margin-bottom: 4px; }
+
+    .status-pill {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 600;
+      border-radius: 20px;
+      padding: 2px 8px;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+    .status-requested { background: var(--gold-light); color: var(--gold); }
+    .status-approved { background: var(--sage-light); color: var(--sage-dark); }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 100px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--ink);
+      color: white;
+      padding: 10px 20px;
+      border-radius: 30px;
+      font-size: 13px;
+      font-weight: 500;
+      opacity: 0;
+      transition: all 0.3s;
+      z-index: 200;
+      white-space: nowrap;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-header">
+  <div class="header-top">
+    <div class="app-name">Nanny <span>Time</span></div>
+    <div class="week-label" id="weekLabel"></div>
+  </div>
+  <div class="week-nav">
+    <button onclick="changeWeek(-1)">←</button>
+    <div class="week-display" id="weekDisplay"></div>
+    <button onclick="changeWeek(1)">→</button>
+  </div>
+</div>
+
+<!-- HOURS -->
+<div class="section active" id="section-hours">
+  <div class="week-total-bar">
+    <div>
+      <div class="total-label">Total hours this week</div>
+      <div style="font-size:12px;color:var(--sage-dark);margin-top:2px;" id="overviewName"></div>
+    </div>
+    <div class="total-hours" id="totalHoursDisplay">0<span>h</span></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Daily Hours</div>
+    <p style="font-size:12px;color:var(--ink-muted);margin:-6px 0 12px;line-height:1.5;">
+      Tap <b>Start</b> and <b>End</b> on each day to set when you began and finished — hours add up automatically.
+    </p>
+    <div class="day-row day-row-header">
+      <div class="day-name"></div>
+      <div class="time-inputs">
+        <div class="col-head">Start</div>
+        <span class="time-sep" style="opacity:0">→</span>
+        <div class="col-head">End</div>
+      </div>
+      <div class="day-meta"><div class="col-head" style="text-align:right">Hours</div></div>
+      <div style="width:24px"><div class="col-head" style="text-align:center">Off</div></div>
+    </div>
+    <div id="dayRows"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Notes</div>
+    <textarea class="notes-input" id="weekNotes" placeholder="Any notes for this week (late pickups, special arrangements…)" oninput="saveNotes()"></textarea>
+  </div>
+</div>
+
+<!-- EXPENSES -->
+<div class="section" id="section-expenses">
+  <div class="expense-total-bar">
+    <div class="expense-total-label">Total reimbursements</div>
+    <div class="expense-total-value" id="expenseTotalDisplay">$0.00</div>
+  </div>
+
+  <div class="add-form">
+    <div class="card-title" style="margin-bottom:12px;">Add Expense</div>
+    <div class="form-row">
+      <label class="form-label">Description</label>
+      <input class="form-input" id="expDesc" placeholder="e.g. Sunscreen for park day" />
+    </div>
+    <div class="form-row-2col">
+      <div>
+        <label class="form-label">Amount</label>
+        <input class="form-input" id="expAmount" type="number" inputmode="decimal" step="0.01" placeholder="0.00" />
+      </div>
+      <div>
+        <label class="form-label">Date</label>
+        <input class="form-input" id="expDate" type="date" />
+      </div>
+    </div>
+    <div class="form-row">
+      <label class="form-label">Category</label>
+      <select class="form-select" id="expCat">
+        <option value="supplies">Supplies / Shopping</option>
+        <option value="food">Food & Snacks</option>
+        <option value="activity">Activity / Admission</option>
+        <option value="transport">Transport / Parking</option>
+        <option value="other">Other</option>
+      </select>
+    </div>
+    <button class="btn-primary" onclick="addExpense()">Add Expense</button>
+  </div>
+
+  <div class="card">
+    <div class="card-title">This Week's Expenses</div>
+    <div id="expenseList"></div>
+  </div>
+
+  <div class="add-form">
+    <div class="card-title" style="margin-bottom:12px;">Add Mileage</div>
+    <p style="font-size:12px;color:var(--ink-muted);margin:-6px 0 12px;line-height:1.5;">
+      For days you drive your own car. Reimbursed at <span id="mileageRateHint">$0.725</span>/mile.
+    </p>
+    <div class="form-row-2col">
+      <div>
+        <label class="form-label">Miles driven</label>
+        <input class="form-input" id="milMiles" type="number" inputmode="decimal" step="0.1" placeholder="0" />
+      </div>
+      <div>
+        <label class="form-label">Date</label>
+        <input class="form-input" id="milDate" type="date" />
+      </div>
+    </div>
+    <div class="form-row">
+      <label class="form-label">Trip / purpose (optional)</label>
+      <input class="form-input" id="milNote" placeholder="e.g. School run, library, doctor" />
+    </div>
+    <button class="btn-primary" onclick="addMileage()">Add Mileage</button>
+  </div>
+
+  <div class="card">
+    <div class="card-title">This Week's Mileage</div>
+    <div id="mileageList"></div>
+  </div>
+</div>
+
+<!-- TIME OFF -->
+<div class="section" id="section-timeoff">
+  <div class="info-tip">
+    <strong>🌴 Time Off</strong>
+    Log vacation, sick, personal, or holiday days here. Anything that overlaps the week you're viewing shows up automatically on the Summary you send to your employers.
+  </div>
+
+  <div class="add-form">
+    <div class="card-title" style="margin-bottom:12px;">Request / Log Time Off</div>
+    <div class="form-row">
+      <label class="form-label">Type</label>
+      <select class="form-select" id="toType">
+        <option value="vacation">Vacation</option>
+        <option value="sick">Sick</option>
+        <option value="personal">Personal Day</option>
+        <option value="holiday">Holiday</option>
+        <option value="unpaid">Unpaid Leave</option>
+      </select>
+    </div>
+    <div class="form-row-2col">
+      <div>
+        <label class="form-label">From</label>
+        <input class="form-input" id="toStart" type="date" />
+      </div>
+      <div>
+        <label class="form-label">To</label>
+        <input class="form-input" id="toEnd" type="date" />
+      </div>
+    </div>
+    <div class="form-row">
+      <label class="form-label">Paid?</label>
+      <div class="toggle-pills">
+        <button type="button" class="toggle-pill active" id="toPaidYes" onclick="setToPaid(true)">Paid</button>
+        <button type="button" class="toggle-pill" id="toPaidNo" onclick="setToPaid(false)">Unpaid</button>
+      </div>
+    </div>
+    <div class="form-row">
+      <label class="form-label">Note (optional)</label>
+      <input class="form-input" id="toNote" placeholder="e.g. Family trip, doctor's appt" />
+    </div>
+    <button class="btn-primary" onclick="addTimeOff()">Add Time Off</button>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Upcoming & Recent</div>
+    <div id="timeOffList"></div>
+  </div>
+</div>
+
+<!-- SUMMARY -->
+<div class="section" id="section-summary">
+  <div class="info-tip">
+    <strong>📤 Send to your employers</strong>
+    Review the week below, then tap <b>Email to employers</b> to send it straight to both parents. Set their email addresses once in Settings.
+  </div>
+
+  <div class="card">
+    <div class="card-title">Hourly Rate</div>
+    <div class="rate-input-row">
+      <div class="rate-label">Rate per hour: $</div>
+      <input class="rate-input" type="number" inputmode="decimal" id="hourlyRate" placeholder="0.00" step="0.01" oninput="updateSummary()" />
+      <div class="rate-label">/hr</div>
+    </div>
+  </div>
+
+  <div class="summary-block" id="summaryBlock">
+    <div class="summary-title">Week Summary</div>
+    <div id="summaryRows"></div>
+    <div class="summary-total-row">
+      <div class="summary-total-label">Total Owed</div>
+      <div class="summary-total-value" id="summaryTotal">$0.00</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">What gets sent</div>
+    <p style="font-size:12px;color:var(--ink-muted);margin:-4px 0 12px;line-height:1.5;">
+      This is the message your employers receive — including the exact payroll figures they enter into Poppins.
+    </p>
+    <div class="export-box" id="exportText"></div>
+    <button class="btn-primary" onclick="emailEmployers()">✉️ Email to employers</button>
+    <button class="btn-secondary" onclick="shareExport()">↗ Share another way</button>
+    <button class="btn-secondary" onclick="copyExport()">📋 Copy to clipboard</button>
+  </div>
+</div>
+
+<!-- SETTINGS -->
+<div class="section" id="section-settings">
+  <div class="card">
+    <div class="card-title">Nanny's Name</div>
+    <input class="form-input" id="nannyName" placeholder="Enter nanny's name" oninput="saveSetting('nannyName')" />
+  </div>
+  <div class="card">
+    <div class="card-title">Your Family Name</div>
+    <input class="form-input" id="familyName" placeholder="e.g. Derby Family" oninput="saveSetting('familyName')" />
+  </div>
+  <div class="card">
+    <div class="card-title">Employer Emails</div>
+    <p style="font-size:12px;color:var(--ink-muted);margin-bottom:10px;line-height:1.5;">Where the weekly timesheet gets sent. Add both parents.</p>
+    <div class="form-row">
+      <label class="form-label">Employer 1</label>
+      <input class="form-input" id="employer1Email" type="email" inputmode="email" placeholder="parent1@email.com" oninput="saveSetting('employer1Email')" />
+    </div>
+    <div class="form-row">
+      <label class="form-label">Employer 2</label>
+      <input class="form-input" id="employer2Email" type="email" inputmode="email" placeholder="parent2@email.com" oninput="saveSetting('employer2Email')" />
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">Default Hourly Rate</div>
+    <div class="rate-input-row">
+      <div class="rate-label">$ </div>
+      <input class="rate-input" id="defaultRate" type="number" inputmode="decimal" step="0.01" placeholder="0.00" oninput="saveSetting('defaultRate')" />
+      <div class="rate-label">/ hour</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">Work Days</div>
+    <div id="workDayToggles" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Payroll (Poppins)</div>
+    <div class="rate-input-row">
+      <div class="rate-label">Overtime after</div>
+      <input class="rate-input" id="otThreshold" type="number" inputmode="numeric" step="1" placeholder="40" oninput="saveSetting('otThreshold')" />
+      <div class="rate-label">hrs / week</div>
+    </div>
+    <div class="rate-input-row">
+      <div class="rate-label">Hours per paid day off</div>
+      <input class="rate-input" id="ptoDayHours" type="number" inputmode="decimal" step="0.5" placeholder="8" oninput="saveSetting('ptoDayHours')" />
+      <div class="rate-label">hrs</div>
+    </div>
+    <div class="rate-input-row" style="margin-bottom:0;">
+      <div class="rate-label">Mileage rate $</div>
+      <input class="rate-input" id="mileageRate" type="number" inputmode="decimal" step="0.001" placeholder="0.725" oninput="saveSetting('mileageRate')" />
+      <div class="rate-label">/ mile</div>
+    </div>
+    <p style="font-size:12px;color:var(--ink-muted);margin-top:10px;line-height:1.5;">
+      Household employees earn 1.5× over 40 hrs/week. Paid days off are converted to hours for Poppins using the value above (counting only scheduled work days). Mileage defaults to the IRS standard rate — confirm the current year's figure.
+    </p>
+  </div>
+  <div class="card">
+    <div class="card-title">About</div>
+    <p style="font-size:13px;color:var(--ink-muted);line-height:1.6;">
+      Nanny Time saves all data locally on this device — nothing is uploaded to a server. Sending a timesheet uses your own email app.<br><br>
+      <strong style="color:var(--ink);">Add to home screen:</strong> in Safari on iPhone, tap Share → "Add to Home Screen" to use it like an app.
+    </p>
+  </div>
+  <button class="btn-outline-danger" onclick="clearWeek()">Clear This Week's Data</button>
+</div>
+
+<nav class="tab-bar">
+  <button class="tab active" onclick="showTab('hours',this)">
+    <div class="tab-icon">🕐</div>
+    Hours
+  </button>
+  <button class="tab" onclick="showTab('expenses',this)">
+    <div class="tab-icon">💳</div>
+    Expenses
+  </button>
+  <button class="tab" onclick="showTab('timeoff',this)">
+    <div class="tab-icon">🌴</div>
+    Time Off
+  </button>
+  <button class="tab" onclick="showTab('summary',this)">
+    <div class="tab-icon">📊</div>
+    Summary
+  </button>
+  <button class="tab" onclick="showTab('settings',this)">
+    <div class="tab-icon">⚙️</div>
+    Settings
+  </button>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // ---- State ----
+  // Pay week runs Saturday → Friday
+  const DAYS = ['Sat','Sun','Mon','Tue','Wed','Thu','Fri'];
+  const DAY_FULL = ['Saturday','Sunday','Monday','Tuesday','Wednesday','Thursday','Friday'];
+  const DEFAULT_WORKDAYS = [2,3,4,5,6]; // Mon–Fri in the Sat-first ordering
+  const OT_MULTIPLIER = 1.5;            // overtime pay rate for household employees
+  const DEFAULT_MILEAGE_RATE = 0.725;  // 2026 IRS standard mileage rate (confirm yearly)
+  let currentWeekOffset = 0;
+  let settings = {};
+  let weekData = {};
+  let expenses = [];
+  let mileage = [];           // per-week trips logged with the nanny's own car
+  let timeOff = [];           // global, not per-week
+  let newTimeOffPaid = true;
+
+  // ---- Week helpers ----
+  function getWeekStart(offset = 0) {
+    const now = new Date();
+    const day = now.getDay();        // 0=Sun … 6=Sat
+    const daysSinceSat = (day + 1) % 7; // Sat→0, Sun→1 … Fri→6
+    const sat = new Date(now);
+    sat.setDate(now.getDate() - daysSinceSat + offset * 7);
+    sat.setHours(0,0,0,0);
+    return sat;
+  }
+
+  function getWeekEnd(offset = 0) {
+    const end = getWeekStart(offset);
+    end.setDate(end.getDate() + 6);
+    end.setHours(23,59,59,999);
+    return end;
+  }
+
+  function weekKey(offset) {
+    const d = getWeekStart(offset);
+    return `week_${d.toISOString().slice(0,10)}`;
+  }
+
+  function formatDate(d) {
+    return d.toLocaleDateString('en-US', { month:'short', day:'numeric' });
+  }
+
+  function weekRangeLabel(offset) {
+    const start = getWeekStart(offset);
+    const end = new Date(start); end.setDate(start.getDate()+6);
+    return `${formatDate(start)} – ${formatDate(end)}`;
+  }
+
+  function parseDate(str) { return new Date(str + 'T12:00:00'); }
+
+  // ---- Storage ----
+  function load() {
+    settings = JSON.parse(localStorage.getItem('nannySettings') || '{}');
+    timeOff = JSON.parse(localStorage.getItem('nannyTimeOff') || '[]');
+    const key = weekKey(currentWeekOffset);
+    weekData = JSON.parse(localStorage.getItem(key) || '{}');
+    expenses = JSON.parse(localStorage.getItem(key + '_exp') || '[]');
+    mileage = JSON.parse(localStorage.getItem(key + '_mil') || '[]');
+  }
+
+  function saveHours() {
+    localStorage.setItem(weekKey(currentWeekOffset), JSON.stringify(weekData));
+  }
+
+  function saveExpenses() {
+    localStorage.setItem(weekKey(currentWeekOffset) + '_exp', JSON.stringify(expenses));
+  }
+
+  function saveMileage() {
+    localStorage.setItem(weekKey(currentWeekOffset) + '_mil', JSON.stringify(mileage));
+  }
+
+  function saveTimeOff() {
+    localStorage.setItem('nannyTimeOff', JSON.stringify(timeOff));
+  }
+
+  function saveNotes() {
+    weekData.notes = document.getElementById('weekNotes').value;
+    saveHours();
+  }
+
+  function saveSetting(k) {
+    settings[k] = document.getElementById(k).value;
+    localStorage.setItem('nannySettings', JSON.stringify(settings));
+    if (k === 'defaultRate') {
+      document.getElementById('hourlyRate').value = settings.defaultRate;
+      updateSummary();
+    }
+    if (k === 'mileageRate') {
+      updateMileageHint();
+      renderMileage();
+    }
+    if (k === 'nannyName') updateWeekHeader();
+  }
+
+  // ---- Reimbursement helpers (receipts + mileage) ----
+  function getMileageRate() {
+    return parseFloat(settings.mileageRate) || DEFAULT_MILEAGE_RATE;
+  }
+  // Show the rate with its real precision (e.g. 0.725), min 2 decimals
+  function fmtRate(r) {
+    let s = r.toFixed(3).replace(/0+$/, '');
+    if ((s.split('.')[1] || '').length < 2) s = r.toFixed(2);
+    return s;
+  }
+  function mileageAmount(m) {
+    return (parseFloat(m.miles) || 0) * getMileageRate();
+  }
+  function expensesSubtotal() {
+    return expenses.reduce((s,e) => s + parseFloat(e.amount||0), 0);
+  }
+  function mileageSubtotal() {
+    return mileage.reduce((s,m) => s + mileageAmount(m), 0);
+  }
+  function reimbursementTotal() {
+    return expensesSubtotal() + mileageSubtotal();
+  }
+  function updateMileageHint() {
+    const hint = document.getElementById('mileageRateHint');
+    if (hint) hint.textContent = `$${fmtRate(getMileageRate())}`;
+  }
+
+  // ---- Day model helpers (each day holds one or more shift segments) ----
+  function getSegments(entry) {
+    if (entry && Array.isArray(entry.segments)) return entry.segments;
+    if (entry && (entry.start || entry.end)) return [{ start: entry.start||'', end: entry.end||'', break: entry.break||0 }];
+    return [{ start: '', end: '', break: 0 }];
+  }
+
+  function ensureEntry(i) {
+    const k = `day${i}`;
+    if (!weekData[k]) weekData[k] = {};
+    if (!Array.isArray(weekData[k].segments)) {
+      weekData[k].segments = getSegments(weekData[k]);
+      delete weekData[k].start; delete weekData[k].end; delete weekData[k].break;
+    }
+    return weekData[k];
+  }
+
+  function dayIsOff(i) {
+    const entry = weekData[`day${i}`];
+    if (entry && typeof entry.off === 'boolean') return entry.off;
+    const workDays = settings.workDays || DEFAULT_WORKDAYS;
+    return !workDays.includes(i);
+  }
+
+  function dayHoursNum(i) {
+    if (dayIsOff(i)) return 0;
+    return getSegments(weekData[`day${i}`] || {})
+      .reduce((s, seg) => s + calcHoursNum(seg.start, seg.end, seg.break), 0);
+  }
+
+  // ---- Render day rows ----
+  function renderDayRows() {
+    const container = document.getElementById('dayRows');
+    const ws = getWeekStart(currentWeekOffset);
+    let html = '';
+
+    DAYS.forEach((day, i) => {
+      const entry = weekData[`day${i}`] || {};
+      const segs = getSegments(entry);
+      const off = dayIsOff(i);
+      const dDate = new Date(ws); dDate.setDate(ws.getDate() + i);
+      const dimStyle = off ? 'opacity:0.35;pointer-events:none' : '';
+
+      segs.forEach((seg, j) => {
+        const hasTime = seg.start && seg.end;
+        const nameCell = j === 0
+          ? `<div class="day-name">${day}<div class="day-sub">${dDate.getDate()}</div></div>`
+          : `<div class="day-name"><div class="day-sub" style="margin-top:0">↳ pm</div></div>`;
+        const lastCell = j === 0
+          ? `<button class="day-off-toggle ${off?'off':''}" title="Mark day off / on" onclick="toggleOff(${i})">${off?'✓':'–'}</button>`
+          : `<button class="seg-remove" title="Remove this shift" onclick="removeSegment(${i},${j})">×</button>`;
+
+        html += `
+        <div class="day-row">
+          ${nameCell}
+          <div class="time-inputs" style="${dimStyle}">
+            <input class="time-input" type="time" value="${seg.start||''}" onchange="updateSeg(${i},${j},'start',this.value)" />
+            <span class="time-sep">→</span>
+            <input class="time-input" type="time" value="${seg.end||''}" onchange="updateSeg(${i},${j},'end',this.value)" />
+          </div>
+          <div class="day-meta">
+            <div class="day-hours">${calcHours(seg.start, seg.end, seg.break)}</div>
+            ${(!off && seg.break) ? `<div class="day-break">−${seg.break}m brk</div>` : ''}
+          </div>
+          ${lastCell}
+        </div>`;
+
+        if (!off && hasTime) {
+          html += `
+          <div class="break-row">
+            <label>Unpaid break</label>
+            <input class="break-input" type="number" inputmode="numeric" min="0" step="5"
+              value="${seg.break || ''}" placeholder="0"
+              onchange="updateSegBreak(${i},${j},this.value)" />
+            <label>min</label>
+          </div>`;
+        }
+      });
+
+      if (!off) {
+        html += `<div class="add-split-row"><button class="add-split-btn" onclick="addSegment(${i})">+ Add a second shift (split day)</button></div>`;
+      }
+    });
+
+    container.innerHTML = html;
+    updateTotalHours();
+    document.getElementById('weekNotes').value = weekData.notes || '';
+  }
+
+  function rawMinutes(start, end) {
+    if (!start || !end) return 0;
+    const [sh,sm] = start.split(':').map(Number);
+    const [eh,em] = end.split(':').map(Number);
+    let mins = (eh*60+em) - (sh*60+sm);
+    if (mins <= 0) mins += 24*60; // crossed midnight
+    return mins;
+  }
+
+  function calcHours(start, end, breakMins = 0) {
+    if (!start || !end) return '—';
+    let mins = Math.max(0, rawMinutes(start, end) - (breakMins||0));
+    const h = Math.floor(mins/60);
+    const m = mins%60;
+    return m ? `${h}h${m}m` : `${h}h`;
+  }
+
+  function calcHoursNum(start, end, breakMins = 0) {
+    if (!start || !end) return 0;
+    return Math.max(0, rawMinutes(start, end) - (breakMins||0)) / 60;
+  }
+
+  function updateSeg(i, j, field, val) {
+    const entry = ensureEntry(i);
+    if (!entry.segments[j]) entry.segments[j] = { start:'', end:'', break:0 };
+    entry.segments[j][field] = val;
+    saveHours();
+    renderDayRows(); // re-render so break row appears when both times set
+  }
+
+  function updateSegBreak(i, j, val) {
+    const entry = ensureEntry(i);
+    if (!entry.segments[j]) entry.segments[j] = { start:'', end:'', break:0 };
+    entry.segments[j].break = parseInt(val,10) || 0;
+    saveHours();
+    renderDayRows();
+  }
+
+  function addSegment(i) {
+    const entry = ensureEntry(i);
+    entry.segments.push({ start:'', end:'', break:0 });
+    saveHours();
+    renderDayRows();
+  }
+
+  function removeSegment(i, j) {
+    const entry = ensureEntry(i);
+    entry.segments.splice(j, 1);
+    if (entry.segments.length === 0) entry.segments.push({ start:'', end:'', break:0 });
+    saveHours();
+    renderDayRows();
+  }
+
+  function toggleOff(i) {
+    const wasOff = dayIsOff(i);
+    const entry = ensureEntry(i);
+    entry.off = !wasOff;
+    saveHours();
+    renderDayRows();
+  }
+
+  function updateTotalHours() {
+    let total = 0;
+    DAYS.forEach((_, i) => { total += dayHoursNum(i); });
+    const h = Math.floor(total);
+    const m = Math.round((total - h) * 60);
+    document.getElementById('totalHoursDisplay').innerHTML = m ? `${h}<span>h ${m}m</span>` : `${h}<span>h</span>`;
+    return total;
+  }
+
+  // ---- Expenses ----
+  function renderExpenses() {
+    const list = document.getElementById('expenseList');
+    if (!expenses.length) {
+      list.innerHTML = '<div class="empty-state"><div class="empty-state-icon">🧾</div>No expenses yet this week</div>';
+    } else {
+      list.innerHTML = expenses.map((e, i) => {
+        const d = parseDate(e.date);
+        return `
+          <div class="expense-item">
+            <div class="expense-date-day">
+              <div class="eday">${d.getDate()}</div>
+              <div class="emon">${d.toLocaleDateString('en-US',{month:'short'})}</div>
+            </div>
+            <div class="expense-details">
+              <div class="expense-desc">${escapeHtml(e.desc)}</div>
+              <span class="expense-cat cat-${e.cat}">${catLabel(e.cat)}</span>
+            </div>
+            <div class="expense-amount">$${parseFloat(e.amount).toFixed(2)}</div>
+            <button class="delete-btn" onclick="deleteExpense(${i})">×</button>
+          </div>
+        `;
+      }).join('');
+    }
+    updateReimbursementBar();
+  }
+
+  function updateReimbursementBar() {
+    document.getElementById('expenseTotalDisplay').textContent = `$${reimbursementTotal().toFixed(2)}`;
+  }
+
+  function catLabel(cat) {
+    return {supplies:'Supplies',food:'Food & Snacks',activity:'Activity',transport:'Transport',other:'Other'}[cat] || cat;
+  }
+
+  function addExpense() {
+    const desc = document.getElementById('expDesc').value.trim();
+    const amount = document.getElementById('expAmount').value;
+    const date = document.getElementById('expDate').value;
+    const cat = document.getElementById('expCat').value;
+    if (!desc || !amount || !date) { showToast('Please fill in all fields'); return; }
+    expenses.push({ desc, amount, date, cat });
+    saveExpenses();
+    renderExpenses();
+    document.getElementById('expDesc').value = '';
+    document.getElementById('expAmount').value = '';
+    showToast('Expense added ✓');
+  }
+
+  function deleteExpense(i) {
+    expenses.splice(i, 1);
+    saveExpenses();
+    renderExpenses();
+  }
+
+  // ---- Mileage ----
+  function renderMileage() {
+    updateMileageHint();
+    const list = document.getElementById('mileageList');
+    if (!mileage.length) {
+      list.innerHTML = '<div class="empty-state"><div class="empty-state-icon">🚗</div>No mileage logged this week</div>';
+    } else {
+      list.innerHTML = mileage.map((m, i) => {
+        const d = parseDate(m.date);
+        return `
+          <div class="expense-item">
+            <div class="expense-date-day">
+              <div class="eday">${d.getDate()}</div>
+              <div class="emon">${d.toLocaleDateString('en-US',{month:'short'})}</div>
+            </div>
+            <div class="expense-details">
+              <div class="expense-desc">${parseFloat(m.miles)} mi${m.note ? ` · ${escapeHtml(m.note)}` : ''}</div>
+              <span class="expense-cat cat-transport">${parseFloat(m.miles)} × $${fmtRate(getMileageRate())}</span>
+            </div>
+            <div class="expense-amount">$${mileageAmount(m).toFixed(2)}</div>
+            <button class="delete-btn" onclick="deleteMileage(${i})">×</button>
+          </div>
+        `;
+      }).join('');
+    }
+    updateReimbursementBar();
+  }
+
+  function addMileage() {
+    const miles = document.getElementById('milMiles').value;
+    const date = document.getElementById('milDate').value;
+    const note = document.getElementById('milNote').value.trim();
+    if (!miles || !date) { showToast('Enter miles and a date'); return; }
+    if (parseFloat(miles) <= 0) { showToast('Miles must be greater than 0'); return; }
+    mileage.push({ miles, date, note });
+    mileage.sort((a,b) => parseDate(a.date) - parseDate(b.date));
+    saveMileage();
+    renderMileage();
+    document.getElementById('milMiles').value = '';
+    document.getElementById('milNote').value = '';
+    showToast('Mileage added ✓');
+  }
+
+  function deleteMileage(i) {
+    mileage.splice(i, 1);
+    saveMileage();
+    renderMileage();
+  }
+
+  // ---- Time Off ----
+  function setToPaid(paid) {
+    newTimeOffPaid = paid;
+    document.getElementById('toPaidYes').classList.toggle('active', paid);
+    document.getElementById('toPaidNo').classList.toggle('active', !paid);
+  }
+
+  function timeOffLabel(type) {
+    return {vacation:'Vacation',sick:'Sick',personal:'Personal Day',holiday:'Holiday',unpaid:'Unpaid Leave'}[type] || type;
+  }
+
+  function daysBetween(startStr, endStr) {
+    const s = parseDate(startStr), e = parseDate(endStr);
+    return Math.round((e - s) / 86400000) + 1;
+  }
+
+  function addTimeOff() {
+    const type = document.getElementById('toType').value;
+    const start = document.getElementById('toStart').value;
+    let end = document.getElementById('toEnd').value;
+    const note = document.getElementById('toNote').value.trim();
+    if (!start) { showToast('Pick a start date'); return; }
+    if (!end) end = start;
+    if (parseDate(end) < parseDate(start)) { showToast('End date is before start'); return; }
+    timeOff.push({ type, start, end, paid: newTimeOffPaid, note, status: 'requested' });
+    timeOff.sort((a,b) => parseDate(b.start) - parseDate(a.start));
+    saveTimeOff();
+    renderTimeOff();
+    updateSummary();
+    document.getElementById('toStart').value = '';
+    document.getElementById('toEnd').value = '';
+    document.getElementById('toNote').value = '';
+    showToast('Time off added ✓');
+  }
+
+  function deleteTimeOff(i) {
+    timeOff.splice(i, 1);
+    saveTimeOff();
+    renderTimeOff();
+    updateSummary();
+  }
+
+  function toggleTimeOffStatus(i) {
+    timeOff[i].status = timeOff[i].status === 'approved' ? 'requested' : 'approved';
+    saveTimeOff();
+    renderTimeOff();
+  }
+
+  function renderTimeOff() {
+    const list = document.getElementById('timeOffList');
+    if (!timeOff.length) {
+      list.innerHTML = '<div class="empty-state"><div class="empty-state-icon">🌴</div>No time off logged</div>';
+      return;
+    }
+    list.innerHTML = timeOff.map((t, i) => {
+      const s = parseDate(t.start);
+      const nDays = daysBetween(t.start, t.end);
+      const rangeText = t.start === t.end
+        ? s.toLocaleDateString('en-US',{weekday:'short', month:'short', day:'numeric'})
+        : `${formatDate(s)} – ${formatDate(parseDate(t.end))} · ${nDays} days`;
+      return `
+        <div class="timeoff-item">
+          <div class="expense-date-day">
+            <div class="eday">${s.getDate()}</div>
+            <div class="emon">${s.toLocaleDateString('en-US',{month:'short'})}</div>
+          </div>
+          <div class="expense-details">
+            <div class="expense-desc">
+              ${timeOffLabel(t.type)}
+              <span class="status-pill status-${t.status}" onclick="toggleTimeOffStatus(${i})" style="cursor:pointer">${t.status}</span>
+            </div>
+            <span class="expense-cat cat-${t.type}">${t.paid ? 'Paid' : 'Unpaid'}</span>
+            <span style="font-size:12px;color:var(--ink-muted);margin-left:6px;">${rangeText}</span>
+            ${t.note ? `<div style="font-size:12px;color:var(--ink-muted);margin-top:3px;">${escapeHtml(t.note)}</div>` : ''}
+          </div>
+          <button class="delete-btn" onclick="deleteTimeOff(${i})">×</button>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // Time off entries overlapping the currently-viewed week
+  function timeOffThisWeek() {
+    const ws = getWeekStart(currentWeekOffset);
+    const we = getWeekEnd(currentWeekOffset);
+    return timeOff.filter(t => {
+      const s = parseDate(t.start), e = parseDate(t.end);
+      return e >= ws && s <= we;
+    });
+  }
+
+  // ---- Summary ----
+  function updateSummary() {
+    const rate = parseFloat(document.getElementById('hourlyRate').value) || 0;
+    let totalHours = 0;
+
+    const rows = [];
+    DAYS.forEach((day, i) => {
+      if (dayIsOff(i)) return;
+      const segs = getSegments(weekData[`day${i}`] || {});
+      segs.forEach((seg, j) => {
+        const h = calcHoursNum(seg.start, seg.end, seg.break);
+        if (!h) return;
+        totalHours += h;
+        rows.push({ day: DAY_FULL[i], hours: h, start: seg.start, end: seg.end, brk: seg.break||0, split: j > 0 });
+      });
+    });
+
+    const expTotal = reimbursementTotal();   // receipts + mileage
+    const weekTimeOff = timeOffThisWeek();
+    const pay = computePayroll(totalHours, weekTimeOff);
+
+    const wageTotal = pay.regularHours * rate
+                    + pay.overtimeHours * rate * OT_MULTIPLIER
+                    + pay.ptoHours * rate;
+    const grandTotal = wageTotal + expTotal;
+
+    const summaryRows = document.getElementById('summaryRows');
+    let html = '';
+
+    if (!rows.length && !pay.ptoDaysTotal) {
+      html += '<div style="color:rgba(255,255,255,0.4);font-size:13px;padding:10px 0;">No hours logged yet</div>';
+    } else {
+      html += rows.map(r => `
+        <div class="summary-row">
+          <span class="summary-row-label">${r.day}${r.split?' <span style="opacity:0.5;">(split)</span>':''} <span style="opacity:0.5;font-size:12px;">${r.start}–${r.end}${r.brk?` −${r.brk}m`:''}</span></span>
+          <span class="summary-row-value">${fmtHours(r.hours)}</span>
+        </div>
+      `).join('');
+      // Payroll breakdown — the figures that matter for Poppins
+      html += `
+        <div class="summary-row">
+          <span class="summary-row-label">Regular hours</span>
+          <span class="summary-row-value">${pay.regularHours.toFixed(2)}h</span>
+        </div>`;
+      if (pay.overtimeHours > 0) html += `
+        <div class="summary-row">
+          <span class="summary-row-label">Overtime hours <span style="opacity:0.5;font-size:12px;">1.5×</span></span>
+          <span class="summary-row-value">${pay.overtimeHours.toFixed(2)}h</span>
+        </div>`;
+      if (pay.ptoDaysTotal > 0) html += `
+        <div class="summary-row">
+          <span class="summary-row-label">Paid time off <span style="opacity:0.5;font-size:12px;">${pay.ptoNote}</span></span>
+          <span class="summary-row-value">${pay.ptoHours.toFixed(2)}h</span>
+        </div>`;
+      html += `
+        <div class="summary-row">
+          <span class="summary-row-label">Reimbursements</span>
+          <span class="summary-row-value">$${expTotal.toFixed(2)}</span>
+        </div>`;
+      if (rate) html += `
+        <div class="summary-row">
+          <span class="summary-row-label">Est. wages</span>
+          <span class="summary-row-value">$${wageTotal.toFixed(2)}</span>
+        </div>`;
+    }
+
+    summaryRows.innerHTML = html;
+    document.getElementById('summaryTotal').textContent = `$${grandTotal.toFixed(2)}`;
+    renderExport(rows, totalHours, rate, wageTotal, expTotal, grandTotal, weekTimeOff, pay);
+  }
+
+  // Count scheduled work days a time-off entry covers within the current week
+  function paidTimeOffDaysThisWeek(t) {
+    const workDays = settings.workDays || DEFAULT_WORKDAYS;
+    const ws = getWeekStart(currentWeekOffset);
+    const we = getWeekEnd(currentWeekOffset);
+    let count = 0;
+    let d = parseDate(t.start);
+    const end = parseDate(t.end);
+    while (d <= end) {
+      if (d >= ws && d <= we) {
+        const idx = (d.getDay() + 1) % 7; // Sat=0 … Fri=6 (matches DAYS order)
+        if (workDays.includes(idx)) count++;
+      }
+      d = new Date(d.getTime() + 86400000);
+    }
+    return count;
+  }
+
+  // Split worked hours into regular/overtime and convert paid leave to PTO hours (Poppins entry figures)
+  function computePayroll(totalHours, weekTimeOff) {
+    const otThreshold = parseFloat(settings.otThreshold) || 40;
+    const ptoDayHours = parseFloat(settings.ptoDayHours) || 8;
+
+    const regularHours = Math.min(totalHours, otThreshold);
+    const overtimeHours = Math.max(0, totalHours - otThreshold);
+
+    const ptoBreakdown = {};
+    let ptoDaysTotal = 0;
+    (weekTimeOff || []).forEach(t => {
+      if (!t.paid) return;
+      const days = paidTimeOffDaysThisWeek(t);
+      if (!days) return;
+      ptoDaysTotal += days;
+      ptoBreakdown[t.type] = (ptoBreakdown[t.type] || 0) + days;
+    });
+    const ptoHours = ptoDaysTotal * ptoDayHours;
+    const ptoNote = Object.keys(ptoBreakdown)
+      .map(k => `${ptoBreakdown[k]}d ${timeOffLabel(k).toLowerCase()}`).join(', ');
+
+    return { regularHours, overtimeHours, ptoHours, ptoDaysTotal, ptoNote };
+  }
+
+  function fmtHours(h) {
+    return h % 1 === 0 ? h+'h' : h.toFixed(2)+'h';
+  }
+
+  function renderExport(rows, totalHours, rate, wageTotal, expTotal, grandTotal, weekTimeOff, pay) {
+    const nanny = settings.nannyName || 'Nanny';
+    const family = settings.familyName || 'Family';
+    const week = weekRangeLabel(currentWeekOffset);
+    const line = '─'.repeat(34);
+
+    let txt = `TIMESHEET — ${week}\n`;
+    txt += `${nanny} / ${family}\n`;
+    txt += `${line}\n`;
+
+    // Lead with the figures the employers type into Poppins
+    txt += `POPPINS PAYROLL ENTRY\n`;
+    txt += `  Regular hours:    ${pay.regularHours.toFixed(2)}\n`;
+    txt += `  Overtime hours:   ${pay.overtimeHours.toFixed(2)}\n`;
+    txt += `  Paid time off:    ${pay.ptoHours.toFixed(2)} hrs${pay.ptoNote ? `  (${pay.ptoNote})` : ''}\n`;
+    txt += `  Reimbursements:   $${expTotal.toFixed(2)}\n`;
+    txt += `${line}\n\n`;
+
+    txt += `HOURS DETAIL\n`;
+    if (rows.length) {
+      rows.forEach(r => {
+        const brk = r.brk ? ` (−${r.brk}m break)` : '';
+        txt += `  ${r.day.padEnd(10)} ${r.start} – ${r.end}  ${fmtHours(r.hours)}${brk}\n`;
+      });
+    } else {
+      txt += `  (none logged)\n`;
+    }
+    txt += `  Total worked: ${totalHours.toFixed(2)} hours\n`;
+    if (rate) {
+      txt += `  Rate: $${rate.toFixed(2)}/hr (OT ${OT_MULTIPLIER}×)\n`;
+      txt += `  Est. wages: $${wageTotal.toFixed(2)}\n`;
+    }
+
+    if (weekTimeOff && weekTimeOff.length) {
+      txt += `\nTIME OFF (this week)\n`;
+      weekTimeOff.forEach(t => {
+        const range = t.start === t.end ? t.start : `${t.start} → ${t.end}`;
+        const dur = t.start === t.end ? '1 day' : `${daysBetween(t.start,t.end)} days`;
+        txt += `  ${timeOffLabel(t.type).padEnd(14)} ${range}  ${dur} · ${t.paid?'paid':'unpaid'}${t.note?` — ${t.note}`:''}\n`;
+      });
+    }
+
+    if (expenses.length) {
+      txt += `\nEXPENSES\n`;
+      expenses.forEach(e => {
+        txt += `  ${e.date}  ${e.desc.padEnd(22)} $${parseFloat(e.amount).toFixed(2)}\n`;
+      });
+      txt += `  Subtotal: $${expensesSubtotal().toFixed(2)}\n`;
+    }
+
+    if (mileage.length) {
+      txt += `\nMILEAGE  (@ $${fmtRate(getMileageRate())}/mi)\n`;
+      let milesTotal = 0;
+      mileage.forEach(m => {
+        milesTotal += parseFloat(m.miles) || 0;
+        const note = m.note ? ` ${m.note}` : '';
+        txt += `  ${m.date}  ${(parseFloat(m.miles)+' mi').padEnd(10)}${note.padEnd(16)} $${mileageAmount(m).toFixed(2)}\n`;
+      });
+      txt += `  ${milesTotal.toFixed(1)} miles → $${mileageSubtotal().toFixed(2)}\n`;
+    }
+
+    if (expenses.length || mileage.length) {
+      txt += `\n  Total reimbursements: $${expTotal.toFixed(2)}\n`;
+    }
+
+    txt += `\n${line}\n`;
+    txt += `EST. TOTAL OWED: $${grandTotal.toFixed(2)}\n`;
+    txt += `(Poppins calculates the exact paycheck incl. taxes)\n`;
+
+    if (weekData.notes) txt += `\nNotes: ${weekData.notes}\n`;
+
+    document.getElementById('exportText').textContent = txt;
+  }
+
+  function copyExport() {
+    const text = document.getElementById('exportText').textContent;
+    navigator.clipboard.writeText(text).then(() => showToast('Copied to clipboard ✓'));
+  }
+
+  function emailEmployers() {
+    const text = document.getElementById('exportText').textContent;
+    const nanny = settings.nannyName || 'Nanny';
+    const week = weekRangeLabel(currentWeekOffset);
+    const recipients = [settings.employer1Email, settings.employer2Email]
+      .map(e => (e||'').trim()).filter(Boolean);
+
+    if (!recipients.length) {
+      showToast('Add employer emails in Settings');
+      showTab('settings', document.querySelectorAll('.tab')[4]);
+      return;
+    }
+    const subject = encodeURIComponent(`Timesheet — ${nanny} — ${week}`);
+    const body = encodeURIComponent(text);
+    window.location.href = `mailto:${encodeURIComponent(recipients.join(','))}?subject=${subject}&body=${body}`;
+  }
+
+  function shareExport() {
+    const text = document.getElementById('exportText').textContent;
+    const week = weekRangeLabel(currentWeekOffset);
+    if (navigator.share) {
+      navigator.share({ title: `Timesheet — ${week}`, text }).catch(()=>{});
+    } else {
+      navigator.clipboard.writeText(text).then(() => showToast('Copied! Paste to share ✓'));
+    }
+  }
+
+  // ---- Settings ----
+  function renderSettings() {
+    document.getElementById('nannyName').value = settings.nannyName || '';
+    document.getElementById('familyName').value = settings.familyName || '';
+    document.getElementById('employer1Email').value = settings.employer1Email || '';
+    document.getElementById('employer2Email').value = settings.employer2Email || '';
+    document.getElementById('defaultRate').value = settings.defaultRate || '';
+    document.getElementById('otThreshold').value = settings.otThreshold || '';
+    document.getElementById('ptoDayHours').value = settings.ptoDayHours || '';
+    document.getElementById('mileageRate').value = settings.mileageRate || '';
+
+    const days = settings.workDays || DEFAULT_WORKDAYS;
+    const container = document.getElementById('workDayToggles');
+    container.innerHTML = DAYS.map((d,i) => `
+      <button onclick="toggleWorkDay(${i})"
+        style="padding:8px 14px;border-radius:20px;border:1.5px solid ${days.includes(i)?'var(--sage)':'var(--sand)'};
+        background:${days.includes(i)?'var(--sage-light)':'none'};
+        color:${days.includes(i)?'var(--sage-dark)':'var(--ink-muted)'};
+        font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;cursor:pointer;">
+        ${d}
+      </button>
+    `).join('');
+  }
+
+  function toggleWorkDay(i) {
+    const days = settings.workDays || DEFAULT_WORKDAYS;
+    const idx = days.indexOf(i);
+    if (idx > -1) days.splice(idx, 1); else days.push(i);
+    settings.workDays = days;
+    localStorage.setItem('nannySettings', JSON.stringify(settings));
+    renderSettings();
+    renderDayRows();
+  }
+
+  function clearWeek() {
+    if (!confirm('Clear hours, expenses and mileage for this week? (Time off and settings are kept.)')) return;
+    weekData = {};
+    expenses = [];
+    mileage = [];
+    saveHours();
+    saveExpenses();
+    saveMileage();
+    renderDayRows();
+    renderExpenses();
+    renderMileage();
+    updateSummary();
+    showToast('Week cleared');
+  }
+
+  // ---- Nav ----
+  function showTab(name, btn) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.getElementById('section-' + name).classList.add('active');
+    btn.classList.add('active');
+    window.scrollTo(0,0);
+    if (name === 'summary') updateSummary();
+    if (name === 'settings') renderSettings();
+    if (name === 'timeoff') renderTimeOff();
+  }
+
+  function changeWeek(dir) {
+    currentWeekOffset += dir;
+    load();
+    updateWeekHeader();
+    renderDayRows();
+    renderExpenses();
+    renderMileage();
+    renderTimeOff();
+  }
+
+  function updateWeekHeader() {
+    document.getElementById('weekDisplay').textContent = weekRangeLabel(currentWeekOffset);
+    document.getElementById('weekLabel').textContent = currentWeekOffset === 0 ? 'This week' : currentWeekOffset === -1 ? 'Last week' : currentWeekOffset === 1 ? 'Next week' : `${Math.abs(currentWeekOffset)}w ${currentWeekOffset<0?'ago':'ahead'}`;
+    const nanny = settings.nannyName || '';
+    document.getElementById('overviewName').textContent = nanny ? `for ${nanny}` : '';
+  }
+
+  // ---- Utils ----
+  function escapeHtml(s) {
+    return (s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  // ---- Init ----
+  function init() {
+    const todayStr = new Date().toISOString().slice(0,10);
+    document.getElementById('expDate').value = todayStr;
+    document.getElementById('milDate').value = todayStr;
+    document.getElementById('toStart').value = todayStr;
+    load();
+    updateWeekHeader();
+    renderDayRows();
+    renderExpenses();
+    renderMileage();
+    renderTimeOff();
+    if (settings.defaultRate) {
+      document.getElementById('hourlyRate').value = settings.defaultRate;
+    }
+  }
+
+  init();
+</script>
+</body>
+</html>
